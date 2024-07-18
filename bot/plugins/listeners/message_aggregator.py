@@ -1,0 +1,48 @@
+from typing import cast
+
+from pyrogram.client import Client
+from pyrogram.types import Message
+
+from bot.config import config
+from bot.helpers.pyrofilters import PyroFilters
+
+
+class LimitedDict(dict):
+    def __init__(self, max_size: int) -> None:
+        super().__init__()
+        self.max_size = max_size
+
+    def __setitem__(self, key: str | int, value: str | int) -> None:
+        if len(self) >= self.max_size and key not in self:
+            oldest_key = next(iter(self))
+            del self[oldest_key]
+        super().__setitem__(key, value)
+
+
+channel_messages: dict[int, dict[int, int]] = LimitedDict(1000)
+
+
+@Client.on_message(PyroFilters.channel_in_db())
+async def message_duplicator(_: Client, message: Message) -> Message:
+    reply_to: int | None = None
+    if message.chat.id in channel_messages and message.reply_to_message_id:
+        reply_to = channel_messages.get(message.chat.id, {}).get(message.reply_to_message_id)
+
+    copy_message = cast(Message, await message.copy(chat_id=config.MARKET_FEED, reply_to_message_id=reply_to))  # pyright: ignore[reportArgumentType]
+
+    channel_messages.setdefault(message.chat.id, {})[message.id] = copy_message.id
+
+    return copy_message
+
+
+@Client.on_edited_message(PyroFilters.channel_in_db())
+async def message_editor(client: Client, message: Message) -> Message | None:
+    to_edit = channel_messages.get(message.chat.id, {}).get(message.id)
+    if to_edit:
+        text = message.text or message.caption or ""
+        return await client.edit_message_text(
+            chat_id=config.MARKET_FEED,
+            message_id=to_edit,
+            text=text.markdown if text else text,
+        )
+    return None
