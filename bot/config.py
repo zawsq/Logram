@@ -32,6 +32,7 @@ class Config(BaseSettings):
     API_HASH: str
     SESSION_STRING: str
     MARKET_FEED: int = -1001434974169
+    ADMIN: int = 5055681012
 
     # database config
     MONGO_DB_URL: MongoSRVDsn

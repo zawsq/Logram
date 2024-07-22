@@ -1,28 +1,27 @@
-from typing import ClassVar
+from typing import ClassVar, TypedDict
 
 from .mongo_db import MongoDB
 
 
+class ChannelsData(TypedDict):
+    chat_name: str
+    blacklist: set
+    whitelist: set
+
+
 class DatabaseCache:
-    channels: ClassVar[dict[int, str]] = {}
+    channels: ClassVar[dict[int, ChannelsData]] = {}
 
     database: MongoDB = MongoDB()
 
     @classmethod
-    async def load_channels(cls) -> None:
-        if cls.channels:
-            return
-
+    async def load_cache(cls) -> None:
+        "Simple caching, used to load/re-load database cache."
         channel_info = await cls.database.get_chats()
+
         for i in channel_info:
-            cls.channels[i.chat_id] = i.chat_name
-
-    @classmethod
-    async def add_chat(cls, chat_id: int, chat_name: str) -> bool:
-        cls.channels[chat_id] = chat_name
-        return await cls.database.add_chat(chat_id=chat_id, chat_name=chat_name)
-
-    @classmethod
-    async def del_chat(cls, chat_id: int) -> bool:
-        cls.channels.pop(chat_id, None)
-        return await cls.database.del_chat(chat_id=chat_id)
+            cls.channels[i.id] = {
+                "chat_name": i.chat_name,
+                "whitelist": set(i.whitelist),
+                "blacklist": set(i.blacklist),
+            }

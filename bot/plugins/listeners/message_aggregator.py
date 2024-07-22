@@ -4,6 +4,7 @@ from pyrogram.client import Client
 from pyrogram.types import Message
 
 from bot.config import config
+from bot.database import DatabaseCache
 from bot.helpers.pyrofilters import PyroFilters
 
 
@@ -23,7 +24,16 @@ channel_messages: dict[int, dict[int, int]] = LimitedDict(1000)
 
 
 @Client.on_message(PyroFilters.channel_in_db())
-async def message_duplicator(_: Client, message: Message) -> Message:
+async def message_duplicator(_: Client, message: Message) -> Message | None:
+    message_context = message.text or message.caption
+
+    if message_context:
+        blacklist = DatabaseCache.channels[message.chat.id]["blacklist"]
+        whitelist = DatabaseCache.channels[message.chat.id]["whitelist"]
+
+        if whitelist and message_context not in whitelist or message_context in blacklist:
+            return None
+
     reply_to: int | None = None
     if message.chat.id in channel_messages and message.reply_to_message_id:
         reply_to = channel_messages.get(message.chat.id, {}).get(message.reply_to_message_id)

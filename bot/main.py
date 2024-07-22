@@ -40,7 +40,7 @@ async def main() -> None:
         plugins={"root": f"{__package__}/plugins" if __package__ else "plugins"},
     )
 
-    await DatabaseCache.load_channels()
+    await DatabaseCache.load_cache()
     await user_client.start()
 
     await idle()

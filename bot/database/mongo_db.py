@@ -1,5 +1,3 @@
-from typing import Any
-
 import dns.resolver
 from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo.errors import ConfigurationError
@@ -21,21 +19,44 @@ class MongoDB:
 
     async def get_chats(self) -> list[ChannelModel]:
         collection = self.db["Channels"]
-        pipeline = [{"$project": {"chat_id": 1, "chat_name": 1}}]
+        pipeline = [{"$project": {"_id": 1, "chat_name": 1, "blacklist": 1, "whitelist": 1}}]
 
         cursor = collection.aggregate(pipeline=pipeline)
         return [ChannelModel(**doc) async for doc in cursor]
 
-    async def get_chat(self, chat_id: int) -> dict[str, Any] | None:
+    async def get_chat(self, chat_id: int) -> ChannelModel | None:
         collection = self.db["Channels"]
-        return await collection.find_one({"chat_id": chat_id}, {})
+        projection = {"_id": 1, "chat_name": 1, "blacklist": 1, "whitelist": 0}
+
+        document = await collection.find_one({"_id": chat_id}, projection)
+        return ChannelModel(**document) if document else None
 
     async def add_chat(self, chat_id: int, chat_name: str) -> bool:
         collection = self.db["Channels"]
-        document = {"chat_id": chat_id, "chat_name": chat_name}
+        document = {"_id": chat_id, "chat_name": chat_name}
         return (await collection.insert_one(document)).acknowledged
 
     async def del_chat(self, chat_id: int) -> bool:
         collection = self.db["Channels"]
-        document = {"chat_id": chat_id}
+        document = {"_id": chat_id}
         return (await collection.delete_one(document)).acknowledged
+
+    async def add_bl(self, chat_id: int, word: str) -> bool:
+        collection = self.db["Channels"]
+        result = await collection.update_one({"_id": chat_id}, {"$addToSet": {"blacklist": word}}, upsert=True)
+        return result.acknowledged
+
+    async def remove_bl(self, chat_id: int, word: str) -> bool:
+        collection = self.db["Channels"]
+        result = await collection.update_one({"_id": chat_id}, {"$pull": {"blacklist": word}}, upsert=True)
+        return result.acknowledged
+
+    async def add_wl(self, chat_id: int, word: str) -> bool:
+        collection = self.db["Channels"]
+        result = await collection.update_one({"_id": chat_id}, {"$addToSet": {"whitelist": word}}, upsert=True)
+        return result.acknowledged
+
+    async def remove_wl(self, chat_id: int, word: str) -> bool:
+        collection = self.db["Channels"]
+        result = await collection.update_one({"_id": chat_id}, {"$pull": {"whitelist": word}}, upsert=True)
+        return result.acknowledged

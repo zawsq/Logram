@@ -1,6 +1,8 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ChannelModel(BaseModel):
-    chat_id: int
+    id: int = Field(..., alias="_id")
     chat_name: str
+    blacklist: list = []
+    whitelist: list = []
