@@ -36,7 +36,8 @@ async def main() -> None:
         api_hash=config.API_HASH,
         skip_updates=False,
         in_memory=True,
-        max_message_cache_size=10,
+        workers=50,
+        max_message_cache_size=200,
         plugins={"root": f"{__package__}/plugins" if __package__ else "plugins"},
     )
 
