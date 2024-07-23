@@ -31,7 +31,14 @@ async def message_duplicator(_: Client, message: Message) -> Message | None:
         blacklist = DatabaseCache.channels[message.chat.id]["blacklist"]
         whitelist = DatabaseCache.channels[message.chat.id]["whitelist"]
 
-        if whitelist and message_context not in whitelist or message_context in blacklist:
+        message_words = set(message_context.split())
+
+        blacklist_intersection = message_words & blacklist
+        whitelist_intersection = message_words & whitelist
+
+        if whitelist and not whitelist_intersection:
+            return None
+        if blacklist_intersection:
             return None
 
     reply_to: int | None = None
@@ -55,4 +62,13 @@ async def message_editor(client: Client, message: Message) -> Message | None:
             message_id=to_edit,
             text=text.markdown if text else text,
         )
+    return None
+
+
+@Client.on_deleted_messages(PyroFilters.channel_in_db())
+async def message_deleter(client: Client, message: Message) -> int | None:
+    to_delete = channel_messages.get(message.chat.id, {}).get(message.id)
+
+    if to_delete:
+        return await client.delete_messages(chat_id=config.MARKET_FEED, message_ids=to_delete)
     return None
