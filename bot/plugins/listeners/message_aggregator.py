@@ -61,6 +61,7 @@ async def message_editor(client: Client, message: Message) -> Message | None:
             chat_id=config.MARKET_FEED,
             message_id=to_edit,
             text=text.markdown if text else text,
+            disable_web_page_preview=True,
         )
     return None
 
