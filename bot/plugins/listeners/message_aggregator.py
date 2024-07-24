@@ -1,6 +1,7 @@
 from typing import cast
 
 from pyrogram.client import Client
+from pyrogram.errors import MessageNotModified
 from pyrogram.types import Message
 
 from bot.config import config
@@ -55,14 +56,17 @@ async def message_duplicator(_: Client, message: Message) -> Message | None:
 @Client.on_edited_message(PyroFilters.channel_in_db())
 async def message_editor(client: Client, message: Message) -> Message | None:
     to_edit = channel_messages.get(message.chat.id, {}).get(message.id)
+    text = message.text or message.caption or ""
     if to_edit:
-        text = message.text or message.caption or ""
-        return await client.edit_message_text(
-            chat_id=config.MARKET_FEED,
-            message_id=to_edit,
-            text=text.markdown if text else text,
-            disable_web_page_preview=True,
-        )
+        try:
+            return await client.edit_message_text(
+                chat_id=config.MARKET_FEED,
+                message_id=to_edit,
+                text=text.markdown if text else text,
+                disable_web_page_preview=True,
+            )
+        except MessageNotModified:
+            return None
     return None
 
 
