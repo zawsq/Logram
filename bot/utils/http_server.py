@@ -29,8 +29,7 @@ class HTTPServer:
             if not request:
                 return
 
-            rq = "Received request: %s", request.decode().splitlines()[0]
-            self.logger.info(rq)
+            self.logger.info("Received request: %s", request.decode().splitlines()[0])
 
             path = request.decode().split(" ")[1]
             if path == "/":

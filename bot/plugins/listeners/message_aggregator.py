@@ -1,7 +1,7 @@
 from typing import cast
 
 from pyrogram.client import Client
-from pyrogram.errors import MessageNotModified
+from pyrogram.errors import MediaCaptionTooLong, MessageNotModified
 from pyrogram.types import Message
 
 from bot.config import config
@@ -46,7 +46,10 @@ async def message_duplicator(_: Client, message: Message) -> Message | None:
     if message.chat.id in channel_messages and message.reply_to_message_id:
         reply_to = channel_messages.get(message.chat.id, {}).get(message.reply_to_message_id)
 
-    copy_message = cast(Message, await message.copy(chat_id=config.MARKET_FEED, reply_to_message_id=reply_to))  # pyright: ignore[reportArgumentType]
+    try:
+        copy_message = cast(Message, await message.copy(chat_id=config.MARKET_FEED, reply_to_message_id=reply_to))  # pyright: ignore[reportArgumentType]
+    except MediaCaptionTooLong:
+        copy_message = cast(Message, await message.forward(chat_id=config.MARKET_FEED, hide_sender_name=True))
 
     channel_messages.setdefault(message.chat.id, {})[message.id] = copy_message.id
 
