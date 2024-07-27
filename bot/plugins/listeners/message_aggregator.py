@@ -1,4 +1,3 @@
-import logging
 from typing import cast
 
 from pyrogram.client import Client
@@ -74,24 +73,15 @@ async def message_editor(client: Client, message: Message) -> Message | None:
     return None
 
 
-logger = logging.getLogger(__name__)
-
-
 @Client.on_deleted_messages(PyroFilters.channel_in_db())
-async def message_deleter(client: Client, messages: Message | list[Message]) -> int | None | list[int | None]:
-    if isinstance(messages, Message):
-        logger.info("direct message to delete")
-        to_delete = channel_messages.get(messages.chat.id, {}).get(messages.id)
-        if to_delete:
-            return await client.delete_messages(chat_id=config.MARKET_FEED, message_ids=to_delete)
-        return None
-
-    results = []
+async def message_deleter(client: Client, messages: list[Message]) -> int | None:
+    messages_to_delete = []
     for message in messages:
         to_delete = channel_messages.get(message.chat.id, {}).get(message.id)
         if to_delete:
-            result = await client.delete_messages(chat_id=config.MARKET_FEED, message_ids=to_delete)
-            results.append(result)
-        else:
-            results.append(None)
-    return results
+            messages_to_delete.append(to_delete)
+
+    if messages_to_delete:
+        return await client.delete_messages(chat_id=config.MARKET_FEED, message_ids=messages_to_delete)
+
+    return None
