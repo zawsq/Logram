@@ -25,7 +25,7 @@ channel_messages: dict[int, dict[int, int]] = LimitedDict(1000)
 
 
 @Client.on_message(PyroFilters.channel_in_db())
-async def message_duplicator(_: Client, message: Message) -> Message | None:
+async def message_duplicator(client: Client, message: Message) -> Message | None:
     message_context = message.text or message.caption
 
     if message_context:
@@ -50,8 +50,11 @@ async def message_duplicator(_: Client, message: Message) -> Message | None:
         copy_message = cast(Message, await message.copy(chat_id=config.MARKET_FEED, reply_to_message_id=reply_to))  # pyright: ignore[reportArgumentType]
     except MediaCaptionTooLong:
         copy_message = cast(Message, await message.forward(chat_id=config.MARKET_FEED, hide_sender_name=True))
+    except ValueError:
+        # send value error to pyrogerm
+        return await client.send_message(chat_id=-1001677343519, text=f"{message.chat.id}: {message.id}")
 
-    channel_messages.setdefault(message.chat.id, {})[message.id] = copy_message.id
+    channel_messages.setdefault(message.chat.id, {})[message.id] = copy_message.id if copy_message else None
 
     return copy_message
 
