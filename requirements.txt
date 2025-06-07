@@ -1,4 +1,4 @@
-git+https://github.com/KurimuzonAkuma/pyrogram.git@v2.1.22#egg=pyrogram
+kurigram==2.2.4
 TgCrypto==1.2.5
 
 rich==13.7.1
